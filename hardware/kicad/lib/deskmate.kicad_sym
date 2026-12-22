@@ -879,7 +879,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(property "Reference" "U"
-			(at 0 13.97 0)
+			(at 0 11.43 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -889,7 +889,7 @@
 			)
 		)
 		(property "Value" "DRV8833_Breakout"
-			(at 0 -13.97 0)
+			(at 0 -11.43 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -899,7 +899,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 0 -16.51 0)
+			(at 0 -13.97 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -920,7 +920,7 @@
 				)
 			)
 		)
-		(property "Description" "Pololu DRV8833 Dual Motor Driver Carrier #2130 (Sockel 2x 1x8)"
+		(property "Description" "DRV8833-Modul HW-627, 2 H-Bruecken (Sockel 2x 1x6, Reihen 15,24 mm)"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -933,8 +933,8 @@
 		)
 		(symbol "DRV8833_Breakout_0_1"
 			(rectangle
-				(start -10.16 11.43)
-				(end 10.16 -11.43)
+				(start -10.16 8.89)
+				(end 10.16 -8.89)
 				(stroke
 					(width 0.254)
 					(type default)
@@ -946,9 +946,9 @@
 		)
 		(symbol "DRV8833_Breakout_1_1"
 			(pin passive line
-				(at -12.7 8.89 0)
+				(at -12.7 6.35 0)
 				(length 2.54)
-				(name "GND"
+				(name "EEP"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -964,9 +964,9 @@
 				)
 			)
 			(pin passive line
-				(at -12.7 6.35 0)
+				(at -12.7 3.81 0)
 				(length 2.54)
-				(name "VMM"
+				(name "OUT1"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -982,9 +982,9 @@
 				)
 			)
 			(pin passive line
-				(at -12.7 3.81 0)
+				(at -12.7 1.27 0)
 				(length 2.54)
-				(name "BIN1"
+				(name "OUT2"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1000,9 +1000,9 @@
 				)
 			)
 			(pin passive line
-				(at -12.7 1.27 0)
+				(at -12.7 -1.27 0)
 				(length 2.54)
-				(name "BIN2"
+				(name "OUT3"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1018,9 +1018,9 @@
 				)
 			)
 			(pin passive line
-				(at -12.7 -1.27 0)
+				(at -12.7 -3.81 0)
 				(length 2.54)
-				(name "AIN2"
+				(name "OUT4"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1036,9 +1036,9 @@
 				)
 			)
 			(pin passive line
-				(at -12.7 -3.81 0)
+				(at -12.7 -6.35 0)
 				(length 2.54)
-				(name "AIN1"
+				(name "ULT"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1054,9 +1054,9 @@
 				)
 			)
 			(pin passive line
-				(at -12.7 -6.35 0)
+				(at 12.7 6.35 180)
 				(length 2.54)
-				(name "nSLEEP"
+				(name "IN4"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1072,9 +1072,9 @@
 				)
 			)
 			(pin passive line
-				(at -12.7 -8.89 0)
+				(at 12.7 3.81 180)
 				(length 2.54)
-				(name "nFAULT"
+				(name "IN3"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1090,9 +1090,9 @@
 				)
 			)
 			(pin passive line
-				(at 12.7 8.89 180)
+				(at 12.7 1.27 180)
 				(length 2.54)
-				(name "GND2"
+				(name "GND"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1108,9 +1108,9 @@
 				)
 			)
 			(pin passive line
-				(at 12.7 6.35 180)
+				(at 12.7 -1.27 180)
 				(length 2.54)
-				(name "VIN"
+				(name "VCC"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1126,9 +1126,9 @@
 				)
 			)
 			(pin passive line
-				(at 12.7 3.81 180)
+				(at 12.7 -3.81 180)
 				(length 2.54)
-				(name "BOUT1"
+				(name "IN2"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1144,9 +1144,9 @@
 				)
 			)
 			(pin passive line
-				(at 12.7 1.27 180)
+				(at 12.7 -6.35 180)
 				(length 2.54)
-				(name "BOUT2"
+				(name "IN1"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1154,78 +1154,6 @@
 					)
 				)
 				(number "12"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 12.7 -1.27 180)
-				(length 2.54)
-				(name "AOUT2"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "13"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 12.7 -3.81 180)
-				(length 2.54)
-				(name "AOUT1"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "14"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 12.7 -6.35 180)
-				(length 2.54)
-				(name "AISEN"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "15"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 12.7 -8.89 180)
-				(length 2.54)
-				(name "BISEN"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "16"
 					(effects
 						(font
 							(size 1.27 1.27)

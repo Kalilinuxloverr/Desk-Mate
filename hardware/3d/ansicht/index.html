@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Desk-Mate Platinen</title>
+<meta name="claude:search" content="Interaktive 3D-Ansicht der drei Desk-Mate-Platinen (Mainboard, Frontpanel, Augen-Adapter) mit Preisaufstellung. Man dreht die Platinen, tippt Bauteile an und sieht Name, Preis und Händler. Darunter stehen die Einkaufslisten für Reichelt und Amazon und die Bestelleinstellungen für JLCPCB. Petrolfarbene Bühne mit weißen Platinen; auch: PCB-Viewer, Stückliste, BOM.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071a1e);--ink:light-dark(#0b2a30,#e4f3f3);--dim:light-dark(#47636a,#9dbcc0);--line:light-dark(#d3e0e1,#1d3c42);--stage:#0c7583;--stage2:#074a55;--sun:#ffc62e;--link:light-dark(#076574,#6fdbe6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,5.4vw,52px);line-height:1.05;font-weight:700}h2{font-size:clamp(26px,3.6vw,36px);line-height:1.1;font-weight:700;text-wrap:balance}h3{font-size:20px;font-weight:700}
+a{color:var(--link)}img{max-width:100%;display:block}
+.band{padding-block:clamp(32px,5vw,64px);padding-inline:max(5vw,16px)}.in{max-width:1240px;margin:auto}
+#stage{position:relative;background:linear-gradient(var(--stage),var(--stage2));color:#fff;height:min(86vh,760px);min-height:560px;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;transition:opacity .4s}
+.head{position:absolute;inset:max(20px,3vw) max(5vw,16px) auto;pointer-events:none}.head p{margin-top:8px;max-width:34ch;font-size:17px}
+.bar{position:absolute;inset:auto max(5vw,16px) 18px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;pointer-events:none}
+.grp{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
+button{font:500 15px/1 Rubik,system-ui,sans-serif;min-height:44px;padding:0 15px;border:0;border-radius:10px;background:#ffffff24;color:#fff;cursor:pointer}
+button:hover{background:#ffffff3a}button[aria-pressed=true]{background:#fff;color:#07323a}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.dot{width:44px;padding:0;display:grid;place-items:center}.dot i{width:22px;height:22px;border-radius:50%;border:2px solid #ffffffb0}.dot[aria-pressed=true] i{border-color:#07323a}
+#info{position:absolute;right:max(5vw,16px);top:max(20px,3vw);width:min(320px,44vw);background:#fff;color:#0b2a30;border-radius:14px;padding:16px 18px;box-shadow:0 12px 34px #02222a66}
+#info b{display:block;font-size:18px;line-height:1.25}#info p{font-size:15px;margin-top:6px}#info a{color:#076574}#info[hidden]{display:none}
+#load{position:absolute;inset:auto 0 84px;text-align:center;font-weight:500}
+.sum{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,72px);align-items:end}
+.big{background:var(--sun);color:#2a1d00;border-radius:18px;padding:clamp(20px,3vw,34px)}.big strong{display:block;font-size:clamp(56px,10vw,104px);line-height:.95;font-weight:700}.big span{display:block;margin-top:12px;font-size:17px}
+.b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding-block:9px}.b div{grid-column:1/-1;height:14px;border-radius:7px;background:var(--line)}.b i{display:block;height:100%;border-radius:7px;background:#0c8c9c}.b em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.note{color:var(--dim);margin-top:14px;max-width:68ch}
+.wrap{overflow-x:auto;margin-top:14px}table{border-collapse:collapse;width:100%}th{text-align:start;font-weight:500;color:var(--dim);font-size:14px}th,td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}td small{display:block;color:var(--dim);font-size:14px}.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:0}
+tfoot td{font-weight:700;border-bottom:0}
+.shop{margin-top:clamp(30px,4vw,52px)}.shop header{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline}.shop header b{font-size:20px;font-variant-numeric:tabular-nums}
+.order{background:#0a5f6c;color:#fff}.order a{color:#9ff0f7}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:26px clamp(24px,4vw,56px);margin-top:26px}.steps h3{margin-bottom:6px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}dt{opacity:.8}dd{margin:0;font-weight:500}code{overflow-wrap:anywhere;font-size:14px}
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}.pics img{border-radius:14px;width:100%;aspect-ratio:3/2;object-fit:cover}.pics figure{margin:0}.pics figure:first-child{grid-column:1/-1}.pics figure:first-child img{aspect-ratio:8/5}.pics figcaption{color:var(--dim);font-size:14px;margin-top:6px}
+.geh{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:22px}.geh figure{margin:0}.geh img{border-radius:14px;width:100%;aspect-ratio:15/16;object-fit:cover}.geh figcaption{color:var(--dim);font-size:15px;margin-top:8px}
+@media(max-width:760px){.sum{grid-template-columns:minmax(0,1fr)}#info{top:auto;bottom:calc(var(--bar,190px) + 28px);left:16px;right:16px;width:auto}#stage{min-height:640px}.head p{font-size:16px}button{padding:0 12px}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--dim)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section id="stage" aria-label="3D-Ansicht der Platinen">
+  <img id="poster" src="gehaeuse.jpg" alt="">
+  <div class="head"><h1>Desk-Mate</h1><p>Ziehen zum Drehen, zwei Finger oder Mausrad zum Zoomen. Tipp ein Bauteil an.</p></div>
+  <div id="info" hidden aria-live="polite"></div>
+  <div id="load" role="status">3D-Modell lädt …</div>
+  <div class="bar">
+    <div class="grp" id="boards"></div>
+    <div class="grp"><button id="flip" type="button" aria-pressed="false">Rückseite</button><button id="mods" type="button" aria-pressed="true">Module gesteckt</button></div>
+    <div class="grp" id="cols" aria-label="Platinenfarbe"></div>
+  </div>
+</section>
+
+<section class="band"><div class="in">
+  <h2>So könnte er im Gehäuse aussehen</h2>
+  <p class="note">Ein Entwurf nach deinem Referenzbild, gebaut um die echten Platinen. Er ist 21 cm breit, mit Armen 26 cm, dazu 16 cm tief und 30 cm hoch. Zum Drucken ist er noch nicht gedacht.</p>
+  <div class="geh">
+    <figure><img src="gehaeuse.jpg" alt="Desk-Mate von vorn: weißer Roboter mit dunklem Visier, Display, Tasten, Drehknopf und zwei Fadern"><figcaption>Von vorn, Bedienfeld 20° geneigt</figcaption></figure>
+    <figure><img src="gehaeuse-schnitt.jpg" alt="Desk-Mate aufgeschnitten, innen sieht man alle drei Platinen"><figcaption>Aufgeschnitten: Mainboard am Boden, Frontpanel hinter der Blende, Augen-Adapter im Kopf</figcaption></figure>
+    <figure><img src="gehaeuse-hinten.jpg" alt="Desk-Mate von hinten mit USB-Buchsen und Lüftungsschlitzen"><figcaption>Von hinten: USB für Strom und Daten, Schlitze für den Luftsensor</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <div class="sum">
+    <div class="big"><strong id="total"></strong><span>kostet ein kompletter Desk-Mate an Elektronik, mit Versand und fünf Sätzen Platinen.</span></div>
+    <div><h2>Wohin das Geld geht</h2><div id="bars" style="margin-top:14px"></div></div>
+  </div>
+  <p class="note" id="owned"></p>
+  <div class="pics">
+    <figure><img src="alle.jpg" alt="Alle drei Platinen mit gesteckten Modulen"><figcaption>Alle drei Platinen, Module vereinfacht mit echten Maßen</figcaption></figure>
+    <figure><img src="mainboard.jpg" alt="Mainboard"><figcaption>Mainboard, 100 × 100 mm</figcaption></figure>
+    <figure><img src="frontpanel.jpg" alt="Frontpanel"><figcaption>Frontpanel, 120 × 136 mm</figcaption></figure>
+    <figure><img src="eye-adapter.jpg" alt="Augen-Adapter"><figcaption>Augen-Adapter, 42 × 30 mm</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band order"><div class="in">
+  <h2>So bestellst du</h2>
+  <div class="steps">
+    <div><h3>Erst ein Treibermodul messen</h3><p>Der Sockel passt für schwarze DRV8833-Module mit 2×6 Pins, „EEP“ und „ULT“. Die beiden Pinreihen müssen 15,24 mm auseinanderliegen, 15,0 bis 15,5 mm passen auch. In der Bastelkiste sollten welche liegen. Dieses Maß stammt aus Fotos und fremden Bauplänen, nicht vom Hersteller.</p></div>
+    <div><h3>Dann die Platinen bei JLCPCB</h3><dl><dt>Dateien</dt><dd>drei Zips <code>*-gerber.zip</code> in <code>hardware/kicad/…/fab/</code></dd><dt>Lagen</dt><dd>2, FR-4, 1,6 mm, 1 oz</dd><dt>Oberfläche</dt><dd>LeadFree HASL, von Hand wählen</dd><dt>Farbe</dt><dd>frei, Weiß kostet nichts extra</dd><dt>Markierung</dt><dd>Remove Mark</dd><dt>Bestückung</dt><dd>keine</dd><dt>Versand</dt><dd>Global Standard, 9–11 Werktage</dd></dl></div>
+    <div><h3>Und die Teile</h3><p>Reichelt liefert alles für die Platinen ab Lager in 1–2 Werktagen. Nur das USB-C-Breakout kommt erst ab 5. Januar 2027. JLCPCB ist Sponsor: nach der Bestellung den Kontakt mit Bestellnummer und Bildern informieren.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Einkaufslisten</h2>
+  <div id="shops"></div>
+  <p class="note">Preise inkl. MwSt. vom 22. Dezember 2026. Der Reichelt-Versand ist vom Oktober. Die JLCPCB-Summe ist geschätzt: Angebotsrechner ohne hochgeladene Dateien, Paketgewicht gerechnet, mit 3 € Zoll, 2 € Bearbeitung und 19 % MwSt.</p>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const D={"A": [["U1, U3, U4", "Buchsenleiste 1×36, 2,54 mm, trennbar", "FIS BL1 36 Z", 2, 2.55, "je Leiste: 1× 22 (DevKit) + 2× 6 (DRV8833) abbrechen"], ["DSP1", "Buchsenleiste 1×14 (Bauch-Display)", "BKL 10120952", 1, 0.95, ""], ["J3–J6, U5, J12–J18", "Stiftleiste 1×40, 2,54 mm, trennbar", "ECON SL40G1E", 2, 0.67, "72 Pins gebraucht"], ["J8", "Stiftleiste 2×2 (RST/BOOT)", "ECON SL4G2", 1, 0.13, ""], ["J1", "Schraubklemme 4-polig, RM 5,08", "MKDS 1,5 4 5,08", 1, 1.65, "VBUS, GND, CC1, CC2"], ["J2, J9", "Wannenstecker 2×15", "HAN 530 6324", 2, 2.12, "J9 sitzt auf der Rückseite des Frontpanels"], ["Kabel", "Pfostenbuchse 30-polig", "HAN 530 6803", 2, 1.85, "Kabel Mainboard ↔ Frontpanel"], ["J7, J11", "Wannenstecker 2×5", "BKL 10120554", 2, 0.4, "Augen-Kabel"], ["Kabel", "Pfostenbuchse 10-polig", "PFL 10", 2, 0.1, "Augen-Kabel"], ["Kabel", "Flachbandkabel 40-polig, 3 m", "AWG 28-40G 3M", 1, 6.9, "auf 30 und 10 Adern abreißen"], ["U2", "Spannungsregler 3,3 V, TO-220", "LD1117V33", 1, 0.34, ""], ["D1", "Schottky-Diode 40 V/5 A", "SB 540 DIO", 1, 0.3, ""], ["F1", "Rückstellende Sicherung 3 A", "LITT RUEF300", 1, 0.48, "Shop nennt den Auslösestrom 6 A"], ["U8", "I/O-Chip MCP23017, DIP-28", "MCP 23017-E/SP", 1, 2.15, ""], ["U8", "IC-Sockel DIP-28 schmal", "GS 28P-S", 1, 0.45, ""], ["Q1", "Transistor BC327-25", "BC 327-25", 1, 0.08, "Display-Beleuchtung"], ["C1, C5", "Elko 1000 µF/16 V", "RAD 105 1.000/16", 2, 0.21, ""], ["C4", "Elko 470 µF/16 V", "NHG-A 470U 16", 1, 0.23, "Servos"], ["C2, C3", "Elko 100 µF/16 V", "HD-A 100U 16", 2, 0.4, "Motortreiber"], ["C11", "Elko 10 µF/63 V", "JAM TKP100M1JD11", 1, 0.05, ""], ["C6, C7, C12, C15–C18, C20, C21", "Kerko 100 nF, RM 5", "KERKO 100N", 9, 0.04, ""], ["C13, C14", "Kerko 10 nF, RM 5", "KERKO 10N", 2, 0.08, "Drehgeber entprellen"], ["R1, R2", "Widerstand 5,1 kΩ", "METALL 5,10K", 2, 0.07, "USB-C-Kennung"], ["R3, R8–R10, R17", "Widerstand 10 kΩ", "METALL 10,0K", 5, 0.07, ""], ["R4", "Widerstand 15 kΩ", "METALL 15,0K", 1, 0.07, "Netzteil-Erkennung"], ["R5", "Widerstand 330 Ω", "METALL 330", 1, 0.07, "LED-Daten"], ["R6, R7", "Widerstand 4,7 kΩ", "METALL 4,70K", 2, 0.1, "I²C-Pull-ups"], ["R11, R13–R16", "Widerstand 1 kΩ", "METALL 1,00K", 5, 0.08, ""], ["SW1–SW10", "Taster Cherry MX Black, PCB-Montage", "CHERRY MX2A-11NW", 10, 0.45, ""], ["ENC1", "Drehgeber ALPS STEC12E08 mit Taster", "STEC12E08", 1, 2.35, "24 Rastungen, Achse 6 mm"], ["ENC1", "Drehknopf für 6-mm-Achse", "KNOPF 20-6 SW", 1, 2.99, ""], ["H9–H12", "Abstandsbolzen M3 × 11", "ECON D3X11A5MT", 4, 0.18, "Display; Schrauben und Muttern M3 aus dem Sortiment"]], "A2": [["U1", "ESP32-S3-DevKitC-1 N16R8 (Espressif)", "ESP32S3DK-C1N16R", 1, 17.49, "3–5 Werktage; zwei Micro-USB-Buchsen"], ["Kabel", "Micro-USB-Einbaubuchse → Stecker, 0,5 m", "DELOCK 35108", 1, 4.95, "Daten-Port in der Rückwand → DevKit"], ["J1", "USB-C-Buchse als Breakout (Strom)", "DEBO USB-C F", 1, 1.75, "erst ab 5.1.2027 lieferbar; 4 Drähte an J1"]], "B": [["U3, U4", "DRV8833-Modul, schwarz, 2×6 Pins mit „EEP“ und „ULT“", "B0DHRFRG6X", 1, 7.04, "6er-Pack. Erst in der Bastelkiste nachsehen: DRV8833 sind im Bestand notiert"], ["DSP1", "2,8″ ILI9341 SPI mit Touch, rote Platine, 50 × 86 mm", "B0CZDP41DT", 1, 13.1, "Aufdruck der 14 Pins vor dem Einstecken mit dem Frontpanel vergleichen"], ["J12, J13", "2× Rund-Display GC9A01 1,28″, 7 Pins", "B0HW1Z3HBL", 1, 10.07, "Pinfolge VCC GND SCL SDA DC CS RST, passt 1:1"], ["J18", "MPR121 Touch-Modul (2er-Pack)", "B07Y7WYBW5", 1, 6.04, "per Kabel, ADDR auf GND (0x5A)"], ["J3, J4", "2× Servo der MG90S-Klasse (Miuzei)", "B0C1NCVS6J", 1, 8.05, "Stecker passt direkt"], ["SW1–SW10", "Keycaps blanko, 20 Stück, transparent (XDA)", "B0F29C1CPC", 1, 7.04, "oder selbst drucken"], ["Kabel", "Dupont-Kabel Buchse–Buchse 20 cm, 40 Stück", "B0GW8HBGG8", 1, 4.62, "Augen, Touch, BME680"]], "OPT": [["U5", "MT3608-Boost-Modul mit Trimmer (10er-Pack)", "B0GWRGQHG7", 1, 8.05, "nur, falls die Fader an 5 V zu schwach sind"]], "JLC": [["Mainboard", "100 × 100 mm", 3.3], ["Frontpanel", "120 × 136 mm", 13.4], ["Augen-Adapter", "42 × 30 mm", 3.1]], "S": {"A": 42.62, "A2": 24.19, "B": 55.96, "ship": 6.95, "jlc": 44.0, "sum": 173.72, "ohne": 129.72}};
+const $=s=>document.querySelector(s), eur=(x,d=2)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d})+' €';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const link={R:a=>'https://www.reichelt.de/de/de/shop/suche/'+encodeURIComponent(a),A:a=>'https://www.amazon.de/dp/'+a};
+// ---- Kosten
+$('#total').textContent='≈ '+eur(D.S.sum,0);
+const bars=[['Reichelt: Teile für die Platinen',D.S.A],['Reichelt: DevKit, USB, Versand',D.S.A2+D.S.ship],['Amazon: Displays, Servos, Treiber, Touch',D.S.B],['JLCPCB: Platinen mit Versand und Zoll (geschätzt)',D.S.jlc]];
+const mx=Math.max(...bars.map(b=>b[1]));
+$('#bars').innerHTML=bars.map(([n,v])=>`<div class="b"><span>${n}</span><em>${eur(v)}</em><div><i style="width:${v/mx*100}%"></i></div></div>`).join('');
+$('#owned').textContent=`Nicht mitgezählt, weil schon bezahlt oder vorhanden: die X32-Motorfader (39,32 €), das 5-V-Netzteil, der LED-Streifen und der BME680. Übernimmt JLCPCB die Platinen als Sponsor, bleiben ≈ ${eur(D.S.ohne,0)}.`;
+// ---- Listen
+const table=(rows,l)=>`<div class="wrap"><table class="stack"><thead><tr><th>Bauteil</th><th>Ref</th><th>Artikel</th><th class="n">Stück</th><th class="n">Preis</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[1])}${r[5]?`<small>${esc(r[5])}</small>`:''}</td><td>${esc(r[0])}</td><td><a href="${esc(l(r[2]))}" target="_blank" rel="noopener">${esc(r[2])}</a></td><td class="n">${r[3]}</td><td class="n">${eur(r[3]*r[4])}</td></tr>`).join('')}</tbody></table></div>`;
+$('#shops').innerHTML=[['Reichelt: alles, was gelötet wird',D.S.A,table(D.A,link.R)],['Reichelt: DevKit und USB',D.S.A2,table(D.A2,link.R)],['Amazon: Module',D.S.B,table(D.B,link.A)+`<p class="note">Optional: <a href="${link.A(D.OPT[0][2])}" target="_blank" rel="noopener">${esc(D.OPT[0][1])}</a>, ${eur(D.OPT[0][4])}, ${esc(D.OPT[0][5])}.</p>`],
+ ['JLCPCB: je 5 Stück',D.S.jlc,`<div class="wrap"><table><tbody>${D.JLC.map(j=>`<tr><td>${j[0]}<small>${j[1]}</small></td><td class="n">${j[2].toFixed(2).replace('.',',')} $</td></tr>`).join('')}<tr><td>Versand Global Standard Direct Line</td><td class="n">14,63 $</td></tr><tr><td>Zoll, Bearbeitung, MwSt.<small>3 € + 2 € + 19 %</small></td><td class="n">≈ 12 €</td></tr></tbody></table></div>`]]
+ .map(([t,s,h])=>`<div class="shop"><header><h3>${t}</h3><b>${eur(s)}</b></header>${h}</div>`).join('');
+for(const t of document.querySelectorAll('.stack'))for(const r of t.tBodies[0].rows)[...r.cells].forEach((c,i)=>c.dataset.l=t.rows[0].cells[i].textContent);
+// ---- Teile je Referenz
+const by={};
+const refs=s=>s.split(/,\s*/).flatMap(t=>{const m=t.match(/^([A-Z]+)(\d+)–[A-Z]+(\d+)$/);return m?Array.from({length:m[3]-m[2]+1},(_,i)=>m[1]+(+m[2]+i)):[t]});
+for(const[l,k]of[['R','A'],['R','A2'],['A','B'],['A','OPT']])for(const r of D[k])for(const x of refs(r[0]))(by[x]??=[]).push([r,l]);
+const what={Platine:'Die Platine selbst: FR-4, 1,6 mm, zwei Kupferlagen.',J1:'Hier kommt der 5-V-Strom vom USB-C-Breakout in der Rückwand an.',J2:'Flachbandkabel zum Frontpanel.',J9:'Flachbandkabel vom Mainboard, auf der Rückseite.',J7:'Flachbandkabel zum Augen-Adapter im Kopf.',J11:'Flachbandkabel vom Mainboard.',U1:'Das Gehirn: WLAN, Bluetooth und USB. Gesteckt, also tauschbar.',U2:'Macht 3,3 V für Displays und Sensoren.',U3:'Treibt die Motoren von Fader 1 und 2.',U4:'Treibt die Motoren von Fader 3 und 4.',U5:'Anschluss für einen Spannungswandler, falls die Fader mehr Kraft brauchen.',U8:'Liest Tasten und Drehknopf ein.',F1:'Schaltet bei Kurzschluss ab und erholt sich von selbst.',D1:'Schützt den USB-Anschluss vor Rückstrom.',J3:'Servo: Kopf drehen.',J4:'Servo: Kopf nicken.',J5:'LED-Streifen für Mund und Ampel.',J6:'Temperatur- und Luftsensor BME680 am Kabel.',J8:'Anschluss für Reset- und Boot-Taster.',J18:'Touch-Modul für die Fader am Kabel.',DSP1:'Das Bauch-Display mit Gesicht, Ampel und Status.',ENC1:'Drehgeber mit Tastfunktion.',J12:'Linkes Auge.',J13:'Rechtes Auge.'};
+for(let i=1;i<5;i++)what['J'+(13+i)]=`Anschluss für Motorfader ${i}: Motor, Schleifer und Berührung.`;
+for(let i=1;i<11;i++)what['SW'+i]=i<7?`Taste ${i} unter dem Display.`:`Makrotaste ${i-6}.`;
+const GEH={'Schale Koerper':['Körper','Zwei weiße Druckschalen, 3 mm Wand. Vorne sitzt die Blende, hinten liegen USB und Lüftung.'],'Schale Kopf':['Kopf','Dreht und nickt auf zwei Servos.'],Visier:['Visier','Dunkel getönt: Man sieht nur das Licht der beiden Augen-Displays und des LED-Munds.'],Augenlicht:['Augen','Zwei runde Displays hinter dem Visier.'],Augendisplay:['Augen-Display','Rundes 1,28-Zoll-Display GC9A01.'],Mund:['Mund','LED-Streifen hinter dem Visier und zugleich die Ampel.'],Blende:['Blende','Um 20° geneigt, damit du das Display im Sitzen gut siehst.'],Displayrahmen:['Displayrahmen','Steht 5,5 mm vor, weil das Display auf seinen Bolzen höher sitzt als die Tasten.'],Bauchbild:['Bauch-Display','Beispielbild: was Claude gerade macht und wie weit der Download ist.'],Fader:['Motorfader','Größe des Faderkörpers ist angenommen und muss am echten Teil gemessen werden.'],Servo:['Servo MG90S','Einer dreht den Kopf, der andere lässt ihn nicken.'],Ohr:['Ohr','Nur Deko.'],Arm:['Arm','Fest, ohne Motor.'],Kappe:['Kappe','Hier wäre Platz für einen Berührungssensor.'],Hals:['Hals','Hier laufen die Kabel zum Kopf durch.']};
+for(const k in GEH)what[k]=GEH[k][1];
+const refOf=n=>{const s=(n||'').replace(/_/g,' ').replace(/^DSP1001/,'DSP1'),k=Object.keys(GEH).find(k=>s.startsWith(k));if(k)return k;if(/^Auge links|J12/.test(s))return'J12';if(/^Auge rechts|J13/.test(s))return'J13';return s.match(/^([A-Z]{1,3}\d+)/)?.[1]||(/^(Platine|Loetstopp|Bestueckungsdruck|Pads)/.test(s)?'Platine':null)};
+// ---- 3D
+const load=$('#load'),stage=$('#stage'),info=$('#info');
+const COL={Weiß:['#eceeec','#15181a'],Grün:['#0c5a34','#f4f6f4'],Schwarz:['#17191b','#f4f6f4'],Blau:['#123f8c','#f4f6f4']};
+const AMP={'Nichts los':'#19c3dc','Claude arbeitet':'#ffb400','Claude braucht dich':'#ff2a1f','Fertig':'#21d45b'};
+const BO=[['gehaeuse','Im Gehäuse'],['mainboard','Mainboard'],['frontpanel','Frontpanel'],['eye-adapter','Augen-Adapter']];
+let col='Weiß',cur='gehaeuse',back=false,mods=true,glas=false,amp='Nichts los',sel=null;
+const btn=(b,on)=>b.setAttribute('aria-pressed',on);
+try{
+ const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.6;
+ $('#poster').after(R.domElement);R.domElement.id='view';
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.005,5),ctl=new THREE.OrbitControls(cam,R.domElement);
+ sc.environment=new THREE.PMREMGenerator(R).fromScene(new THREE.RoomEnvironment(),.04).texture;
+ const sun=new THREE.DirectionalLight('#fff',1.5);sun.position.set(-.3,.6,.25);sc.add(sun);
+ const draw=()=>R.render(sc,cam);ctl.addEventListener('change',draw);ctl.minDistance=.06;ctl.maxDistance=1.8;ctl.enablePan=true;
+ const cache={},roh={},L=new THREE.GLTFLoader(),HUE=/^(Schale|Visier|Blende|Displayrahmen|Ohr|Arm|Kappe|Augenlicht)/;
+ const hol=n=>roh[n]??=new Promise((ok,no)=>L.load(n+'.glb',ok,e=>{load.textContent=`3D-Modell lädt … ${(e.loaded/1048576).toFixed(1).replace('.',',')} MB`},no)).then(g=>g.scene);
+ const bau=async n=>{const g=(await hol(n)).clone(true),top=x=>{while(x.parent&&x.parent!==g&&x.parent.name!==n)x=x.parent;return x};g.traverse(o=>{if(o.isMesh){o.userData.part=top(o).name;o.material=o.material.clone()}});return g};
+ const MOD=/^(U1|U3|U4|DSP1001|U8 IC|Auge|Dupont|Kabel)/;
+ const paint=()=>{for(const g of Object.values(cache))g.traverse(o=>{if(!o.isMesh)return;const n=o.material.name;if(n.startsWith('Loetstopp'))o.material.color.set(COL[col][0]).convertSRGBToLinear();if(n.startsWith('Bestueckungsdruck'))o.material.color.set(COL[col][1]).convertSRGBToLinear()})};
+ const fit=()=>{const g=cache[cur];if(!g)return;const s=g.userData.size,a=stage.clientWidth/stage.clientHeight,d=Math.max(s.x/Math.min(a,1.6),s.z*.95,s.y)*(a<1?2.65:2.6);const v=back?-1:1;if(cur==='gehaeuse'){const e=Math.max(s.y*(a<1?3.75:3),s.x/a*(a<1?2.5:2.2));ctl.target.set(0,-s.y*(a<1?.17:.07),0);sun.position.set(-.3*v,.6,.5*v);cam.position.set(-.36*e*v,.3*e,.88*e*v);ctl.update();draw();return}sun.position.set(-.3,.6,.25);ctl.target.set(0,0,s.z*(a<1?.3:.07));cam.position.set(d*.28*(back?-1:1),(back?-1:1)*d*.78,d*.62*(back?-1:1));ctl.update();draw()};
+ const size=()=>{stage.style.setProperty('--bar',$('.bar').offsetHeight+'px');const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();fit()};
+ const pick=o=>{if(sel)sel.forEach(([m,e])=>m.emissive.copy(e));sel=null;info.hidden=true;const r=o&&refOf(o.userData.part);if(r&&(by[r]||what[r])){
+   if(r!=='Platine'&&!HUE.test(r)){sel=[];cache[cur].traverse(x=>{if(x.isMesh&&refOf(x.userData.part)===r){x.material=x.material.clone();sel.push([x.material,x.material.emissive.clone()]);x.material.emissive.set('#c98a00')}})}
+   info.innerHTML=`<b>${esc(r==='Platine'?'Leiterplatte':GEH[r]?.[0]||r)}</b>${what[r]?`<p>${esc(what[r])}</p>`:''}${(by[r]||[]).map(([p,l])=>`<p><a href="${esc(link[l](p[2]))}" target="_blank" rel="noopener">${esc(p[1])}</a><br>${eur(p[4])} je ${p[3]>1||l==='R'?'Stück':'Packung'}, ${l==='R'?'Reichelt':'Amazon'}</p>`).join('')}`;info.hidden=false}
+   draw()};
+ const show=async n=>{cur=n;pick(null);punkte();setMods();[...$('#boards').children].forEach(b=>btn(b,b.dataset.n===n));for(const g of Object.values(cache))g.visible=false;draw();
+   if(!cache[n]){load.hidden=false;$('#poster').src=n+'.jpg';$('#poster').style.opacity=.35;
+     try{const g=await bau(n);
+       if(n==='gehaeuse')for(const[b]of BO.slice(1)){const k=await bau(b),weg=[];k.traverse(o=>{if(/^(Auge|Dupont|Kabel)/.test(o.name))weg.push(o)});weg.forEach(o=>o.removeFromParent());g.getObjectByName('Platz_'+b).add(k)}
+       const bx=new THREE.Box3().setFromObject(g),c=bx.getCenter(new THREE.Vector3());g.position.sub(c);g.userData.size=bx.getSize(new THREE.Vector3());sc.add(g);cache[n]=g}
+     catch(e){load.textContent='Das 3D-Modell konnte nicht geladen werden. Unten sind Bilder aller Platinen.';$('#poster').style.opacity=1;return}}
+   if(cur!==n)return;load.hidden=true;$('#poster').style.opacity=0;cache[n].visible=true;setMods();paint();fit()};
+ const setMods=()=>{const g=cache[cur],G=cur==='gehaeuse';$('#mods').textContent=G?'Durchsichtig':'Module gesteckt';btn($('#mods'),G?glas:mods);if(g)g.traverse(o=>{if(!o.isMesh)return;o.visible=G||mods||!MOD.test(o.userData.part.replace(/_/g,' '));if(G&&HUE.test(o.userData.part)){const m=o.material;m.transparent=glas;m.opacity=glas?(/^(Schale|Arm|Ohr)/.test(o.userData.part)?.1:.16):1;m.depthWrite=!glas;m.needsUpdate=true}if(G&&o.userData.part==='Mund'){o.material.color.set(AMP[amp]).convertSRGBToLinear();o.material.emissive.copy(o.material.color);o.material.emissiveIntensity=1.1}})};
+ const punkte=()=>{const G=cur==='gehaeuse',l=G?Object.entries(AMP):Object.entries(COL).map(([n,c])=>[n,c[0]]);$('#cols').setAttribute('aria-label',G?'Ampel im Mund':'Platinenfarbe');$('#cols').innerHTML=l.map(([n,c])=>`<button type="button" class="dot" data-c="${n}" aria-label="${n}" title="${n}" aria-pressed="${n===(G?amp:col)}"><i style="background:${c}"></i></button>`).join('')};
+ $('#boards').innerHTML=BO.map(([n,t])=>`<button type="button" data-n="${n}">${t}</button>`).join('');
+ $('#boards').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.n)};
+ 
+ $('#cols').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(cur==='gehaeuse'){pick(null);amp=b.dataset.c;info.innerHTML=`<b>${amp}</b><p>So zeigt der Mund es an.</p>`;info.hidden=false;setMods()}else col=b.dataset.c;[...$('#cols').children].forEach(x=>btn(x,x===b));paint();draw()};
+ $('#flip').onclick=e=>{back=!back;btn(e.currentTarget,back);fit()};
+ $('#mods').onclick=e=>{if(cur==='gehaeuse')glas=!glas;else mods=!mods;pick(null);setMods();draw()};
+ let down;const ray=new THREE.Raycaster();
+ R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+ R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6||!cache[cur])return;const b=R.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},cam);const h=ray.intersectObject(cache[cur],true).find(h=>h.object.visible&&!(glas&&cur==='gehaeuse'&&HUE.test(h.object.userData.part)));pick(h?.object)});
+ const ro=new ResizeObserver(size);ro.observe(stage);size();show(location.hash.slice(1)&&BO.some(b=>b[0]===location.hash.slice(1))?location.hash.slice(1):'gehaeuse');
+}catch(e){load.textContent='Dein Browser kann kein 3D anzeigen. Unten sind Bilder aller Platinen.';$('#poster').style.opacity=1}
+}
+</script>
+</body>
+</html>

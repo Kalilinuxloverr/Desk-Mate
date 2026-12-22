@@ -12,7 +12,7 @@ Desk-Mate ist ein Wall-E-artiger Schreibtisch-Begleiter: Ampel für Codex und Do
 - **Gerät:** ESP32-S3 (Hirn) · Mainboard (Base: USB-C ×2, Versorgung, DRV8833-Sockel, BME680) · Frontpanel (2(4)× MF60T, 10× MX, EC11, MCP23017, MPR121, 2,8" ILI9341) · Augen-Adapter (2× GC9A01). IDC 2×15 dazwischen. Pin-Map: Spec §2.3.
 - **Verbindungen:** USB (Composite-HID + CDC-JSON zum Agent), BLE-HID + BLE-Config, WiFi (MQTT HiveMQ `deskmate/#`, NTP, OTA).
 - **Agent:** Swift-Menüleisten-App (macOS), lokaler HTTP-Endpunkt `127.0.0.1:4821` für Codex-Hooks und Skripte, Watcher für `~/Downloads` und Steam-ACF, Screenshot → MQTT. iOS-App im selben Xcode-Projekt (`DeskMateCore` geteilt). Windows-Tray in Python (Phase 2).
-- **Codex-Integration:** Hooks in `~/.Codex/settings.json`: `UserPromptSubmit`→gelb, `PermissionRequest`→rot + Taste→`allow`/`deny`/`escalate`, `Notification`→rot blinkend, `Stop`→grün. Fakten: `vault/Apps/Codex-Hooks.md`.
+- **Codex-Integration:** Hooks in `~/.claude/settings.json`: `UserPromptSubmit`→gelb, `PermissionRequest`→rot + Taste→`allow`/`deny`/`escalate`, `Notification`→rot blinkend, `Stop`→grün. Fakten: `vault/Apps/Claude-Hooks.md`.
 
 ## Build & Test — immer vor „fertig“ ausführen
 

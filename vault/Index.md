@@ -22,5 +22,6 @@ Summe aller `dauer_min` in `Log/` — Dataview-Query, sobald das Plugin installi
 TABLE dauer_min FROM "Log" SORT file.name DESC
 ```
 
+- [[Gehaeuse-Entwurf]] — erste Ansicht des Gehäuses um die echten Platinen, Maße und offene Punkte
 - [[Module-Masse]] — Sockel-Maße der Module mit Quellen und Konfidenz
 - [[2026-08-27-kicad-generator]] — KiCad per Generator, Schaltungsdetails

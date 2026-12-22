@@ -58,11 +58,13 @@ Arbeitszeit und Tagesprotokolle: [`vault/Log/`](vault/Log/) · Projektseite: Por
 
 ## Hardware
 
+![Alle drei Platinen mit gesteckten Modulen](hardware/3d/ansicht/alle.jpg)
+
 | Mainboard (Base) | Frontpanel (Deck) | Augen-Adapter |
 |---|---|---|
 | ![Mainboard](hardware/kicad/mainboard/fab/mainboard-top.png) | ![Frontpanel](hardware/kicad/frontpanel/fab/frontpanel-top.png) | ![Augen-Adapter](hardware/kicad/eye-adapter/fab/eye-adapter-top.png) |
 
-Drei Through-Hole-Platinen, alle Module gesteckt (ESP32-S3-DevKitC-1, Pololu DRV8833, MPR121, Displays). Schaltpläne als PDF, STEP-Modelle und JLCPCB-Gerber-Zips liegen in `hardware/kicad/<board>/fab/`; Aufbau und Entwurfsregeln in [`hardware/kicad/README.md`](hardware/kicad/README.md), Bestellanleitung in [`docs/anleitung/01-platinen.md`](docs/anleitung/01-platinen.md).
+Drei Through-Hole-Platinen, alle Module gesteckt (ESP32-S3-DevKitC-1, DRV8833-Module, MPR121, Displays). Schaltpläne als PDF, STEP-Modelle und JLCPCB-Gerber-Zips liegen in `hardware/kicad/<board>/fab/`; Aufbau und Entwurfsregeln in [`hardware/kicad/README.md`](hardware/kicad/README.md), Bestellanleitung in [`docs/anleitung/01-platinen.md`](docs/anleitung/01-platinen.md).
 
 ## Bauen
 

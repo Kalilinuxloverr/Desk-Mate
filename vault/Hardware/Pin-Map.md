@@ -18,6 +18,7 @@ Code-Wahrheit: `firmware/arduino/deskmate/pins.h` (Test: `sh tools/test-pins.sh`
 
 ## Flags für Bauteilwahl / Firmware
 1. **MF60T-Motor:** Behringer nennt keine Motorspannung; Soundwell-60-mm-Referenz sagt **6–10 V** ([soundwell.hk](https://www.soundwell.hk/soundwell-60mm-motorized-slide-potentiometer.html), mittlere Konfidenz). FaderBuddy fährt ihn mit 5 V (funktioniert, langsamer). → Mainboard bekommt **VM-Lötjumper: 5 V (Default) oder unbestückter Boost-Sockel (MT3608-Breakout, 2×4-Pin) auf ~9 V**. Motor vor dem Layout am Netzteil charakterisieren (Anlauf, Stall bei 5 V).
-2. **DRV8833-Breakout:** Pololu #2130 ist 16-polig (VIN/VMM getrennt, AISEN/BISEN nach GND, nSLEEP high). Bei Noname-Breakouts prüfen, ob nSLEEP hochgezogen ist. Footprint erst nach Kauf final.
+2. **DRV8833-Breakout:** seit 2026-12-22 das Modul „HW-627“ (2×6): EEP = nSLEEP, über R9 10 kΩ an 3V3; ULT = nFAULT, offen; IN1/IN2 → OUT1/OUT2, IN3/IN4 → OUT3/OUT4. Dreht ein Fader falsch herum: M+ und M− am Kabel tauschen.
 3. **Fader-Track 10 kΩ linear** ✓ (Behringer-Produktseite) — RC 1 kΩ/100 nF passt.
 4. **LED-Ausgang ist generisch:** 3-Pin-Buchse 5V/GND/Data für jeden WS2812/ARGB-Streifen (Leon hat einen aus einer Drohnen-Bestellung). Anzahl LEDs = NVS-Konfig, Strom-Cap in Firmware.
+5. **MCP23017:** GPA7 und GPB7 können nur Ausgang sein (Microchip DS20001952). Dort liegen DISP_RST und BELLY_BL_EN, nie Tasten. Belegung: Spec §2.3.

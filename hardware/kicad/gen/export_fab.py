@@ -13,8 +13,8 @@ ROOT = os.path.dirname(HERE)
 K = '/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli'
 
 
-def run(*args):
-    r = subprocess.run([K] + list(args), capture_output=True, text=True)
+def run(*args, cwd=None):
+    r = subprocess.run([K] + list(args), capture_output=True, text=True, cwd=cwd)
     if r.returncode != 0:
         print(r.stdout[-800:], r.stderr[-800:])
         raise SystemExit(f'kicad-cli fehlgeschlagen: {args[:3]}')
@@ -39,6 +39,8 @@ def export(name):
             z.write(f'{tmp}/{f}', f)
     shutil.rmtree(tmp)
     run('pcb', 'export', 'step', '--subst-models', '--no-dnp', '-o', f'{fab}/{name}.step', pcb)
+    run('pcb', 'export', 'glb', '-f', '--subst-models', '--no-dnp', '--include-silkscreen', '--include-soldermask', '--include-pads',
+        '-o', f'{fab}/{name}.glb', pcb, cwd=d)   # cwd je Board: parallele Exporte teilen sich sonst '$tempfile$.bin.tmp'
     run('pcb', 'render', '--side', 'top', '-w', '1600', '-h', '1600', '--quality', 'high', '-o', f'{fab}/{name}-top.png', pcb)
     run('pcb', 'render', '--side', 'bottom', '-w', '1600', '-h', '1600', '-o', f'{fab}/{name}-bottom.png', pcb)
     run('sch', 'export', 'pdf', '-o', f'{fab}/{name}-schaltplan.pdf', f'{d}/{name}.kicad_sch')

@@ -28,7 +28,7 @@ constexpr int PIN_SPI_DC = 40;
 constexpr int PIN_CS_BELLY = 41;
 constexpr int PIN_CS_EYE_L = 42;
 constexpr int PIN_CS_EYE_R = 47;
-// Backlight on/off und DISP_RST aller drei Displays laufen ueber den MCP23017 (GPB6 / GPB5), kein S3-Pin.
+// Backlight on/off und DISP_RST aller drei Displays laufen ueber den MCP23017 (GPB7 / GPA7, beide reine Ausgaenge), kein S3-Pin.
 
 // I2C (MCP23017 0x20, MPR121 0x5A, BME680 0x76/0x77)
 constexpr int PIN_I2C_SDA = 17;

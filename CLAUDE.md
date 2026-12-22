@@ -9,7 +9,7 @@ Desk-Mate ist ein Wall-E-artiger Schreibtisch-Begleiter: Ampel für Claude Code 
 
 ## Architektur (Kurzform)
 
-- **Gerät:** ESP32-S3 (Hirn) · Mainboard (Base: 5 V über USB-C-Breakout an Schraubklemme, DevKit-USB per Einbaukabel, Versorgung, DRV8833-Sockel, I²C-Leiste für BME680) · Frontpanel (2(4)× X32-Motorfader per Draht, 10× MX, EC11, MCP23017, MPR121 per Kabel, 2,8" ILI9341) · Augen-Adapter (2× GC9A01). IDC 2×15 dazwischen. Pin-Map: Spec §2.3.
+- **Gerät:** ESP32-S3 (Hirn) · Mainboard (Base: 5 V über USB-C-Breakout an Schraubklemme, DevKit-USB per Einbaukabel, Versorgung, DRV8833-Sockel, I²C-Leiste für BME680) · Frontpanel (2(4)× X32-Motorfader per Draht, 10× MX, ALPS-Drehgeber EC12E, MCP23017, MPR121 per Kabel, 2,8" ILI9341) · Augen-Adapter (2× GC9A01). IDC 2×15 dazwischen. Pin-Map: Spec §2.3.
 - **Verbindungen:** USB (Composite-HID + CDC-JSON zum Agent), BLE-HID + BLE-Config, WiFi (MQTT HiveMQ `deskmate/#`, NTP, OTA).
 - **Agent:** Swift-Menüleisten-App (macOS), lokaler HTTP-Endpunkt `127.0.0.1:4821` für Claude-Hooks und Skripte, Watcher für `~/Downloads` und Steam-ACF, Screenshot → MQTT. iOS-App im selben Xcode-Projekt (`DeskMateCore` geteilt). Windows-Tray in Python (Phase 2).
 - **Claude-Integration:** Hooks in `~/.claude/settings.json`: `UserPromptSubmit`→gelb, `PermissionRequest`→rot + Taste→`allow`/`deny`/`escalate`, `Notification`→rot blinkend, `Stop`→grün. Fakten: `vault/Apps/Claude-Hooks.md`.
@@ -47,6 +47,11 @@ Startbestand aus ESP32-Kühler und VVVF; Desk-Mate-eigene Fallen werden hier num
 16. **Freerouting headless nur mit `-Djava.awt.headless=true`** — sonst hängt der Java-Prozess nach „Optimization was completed“ ewig in einem unsichtbaren Dialog (0 % CPU, keine .ses). `build_pcb.py` setzt das Flag.
 17. **`pcbnew` (KiCad-Python) `board.Save()` schreibt die `.kicad_pro` mit Default-Netzklassen zurück** (0,2/0,2) — Projektregeln danach restaurieren (macht `build_pcb.py`) und eine Platine nur unter ihrem Projektnamen laden, sonst fehlen die Netzklassen beim DSN-Export. Außerdem: Anführungszeichen in Bauteilwerten (`2.8"`) zerstören die DSN-Datei.
 18. **`kicad-cli sch erc` schreibt die `.kicad_pro` zurück und setzt `netclass_assignments` auf `null`** — alle Netze fallen still in die Default-Klasse, und der SessionEnd-Hook (`git add -A`) committet das. Deshalb prüft `tools/test-kicad.sh` auf Kopien in `$TMPDIR`. Nie `kicad-cli` direkt auf `hardware/kicad/<board>/` loslassen; zeigt `git status` eine geänderte `.kicad_pro`, erst `git diff` lesen.
+19. **MCP23017: GPA7 und GPB7 können nur Ausgang sein** (Microchip DS20001952). Dort hing bis 2026-12-22 eine Taste, ERC und DRC sehen das nicht. Eingänge nur auf GPA0–6 und GPB0–6.
+20. **Reichelt-Teil und KiCad-Footprint immer gegen die Herstellerzeichnung halten** — „RM 5“ oder „EC11“ im Shop reicht nicht. RXEF300 (RM 10 statt 5), STEC11B03 (Laschen) und SB540 (1,2-mm-Draht) hätten nicht in die Platine gepasst. Auch die Lage prüfen: Drahtöffnungen der Klemme zur Wand, Kabelstecker nicht zwischen Platine und Frontblende.
+21. **DRV8833 ist nicht gleich DRV8833:** Pololu #2130 (2×8, 10,16 mm) und das Amazon-Modul HW-627 (2×6, 15,24 mm) sind nicht austauschbar. Sockel passt nur für HW-627; EEP nie direkt an 3V3, manche Module ziehen es auf VM (deshalb R9).
+22. **Zwei `build_pcb.py`/`kicad-cli`-Läufe auf demselben Board gleichzeitig überschreiben sich**; auch `kicad-cli pcb export glb` parallel im selben Ordner kollidiert (`$tempfile$.bin.tmp`). Verschiedene Boards parallel sind in Ordnung.
+23. **Breite GND-Klasse blockiert den Autorouter:** Mit GND in der 1-mm-Klasse blieben Leitungen offen, mit eigener Klasse „Masse“ (0,5 mm) findet Freerouting 2.5 alles im ersten Lauf. Den Strom trägt die Massefläche.
 
 ## Konventionen
 

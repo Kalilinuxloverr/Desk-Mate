@@ -40,9 +40,9 @@ def footprints():
                          B.DEVKIT_W, B.DEVKIT_L,
                          'Sockel 2x 1x22 fuer ESP32-S3-DevKitC-1 v1.1 (Pin 1 = Antennenende; J1 = Pads 1-22 links, J3 = 23-44 rechts, Antenne oben)',
                          y_offset=dy, extra=ant),
-        FP.module_socket('DRV8833_Socket', (-B.DRV8833_ROW_SPACING / 2, B.DRV8833_ROW_SPACING / 2), 8,
-                         B.DRV8833_W, B.DRV8833_L, 'Sockel 2x 1x8 fuer Pololu DRV8833 #2130 (Pad 1 = GND, VMM-Seite links)'),
-        FP.two_pad_radial('Polyfuse_Radial_P5.08mm', 5.08, 12.0, 4.0, 'Polyfuse radial, RM 5,08 (RXEF300)'),
+        FP.module_socket('DRV8833_Socket', (-B.DRV8833_ROW_SPACING / 2, B.DRV8833_ROW_SPACING / 2), 6,
+                         B.DRV8833_W, B.DRV8833_L, 'Sockel 2x 1x6 fuer DRV8833-Modul HW-627 (Pad 1 = EEP, Ausgaenge links)'),
+        FP.two_pad_radial('Polyfuse_Radial_P5.08mm', 5.08, 12.0, 4.0, 'Polyfuse radial, RM 5,08 (Littelfuse RUEF300: 11,4 x 3,0 x 16,5 mm, RM 5,05)'),
     ]
     return fps
 
@@ -93,7 +93,7 @@ def main():
         sch = layout_board(board)
         with open(f'{d}/{board["name"]}.kicad_sch', 'w', encoding='utf-8') as f:
             f.write(sch.dump())
-        classes = [netclass('Default', 0.25)]
+        classes = [netclass('Default', 0.27)]   # Freerouting 2.5 verengt auf 75 % -> bleibt ueber 0,2 mm
         assignments = {}
         for name, (nets, width) in board['netclasses'].items():
             classes.append(netclass(name, width))
@@ -106,6 +106,7 @@ def main():
         json.dump(pro, open(f'{d}/{board["name"]}.kicad_pro', 'w'), indent=2, ensure_ascii=False)
         nl = {'board': board['name'], 'w': board['w'], 'h': board['h'], 'sheet_uuid': sch.uuid,
               'parts': sch.parts, 'nets': sch.nets(), 'netclasses': board['netclasses'], 'keepout': board['keepout'],
+              'keepout_tracks': board.get('keepout_tracks', []),
               'pre_tracks': board.get('pre_tracks', []), 'silk': board.get('silk', [])}
         json.dump(nl, open(f'{d}/netlist.json', 'w'), indent=1, ensure_ascii=False)
         print(f'{board["name"]}: {len(sch.parts)} Teile, {len(nl["nets"])} Netze')

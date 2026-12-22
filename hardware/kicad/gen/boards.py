@@ -9,8 +9,8 @@ from sch import make_custom_symbol
 # ---------------------------------------------------------------- Modul-Maße (Recherche 2026-08-27, siehe vault/Hardware/Module-Masse.md)
 DEVKIT_ROW_SPACING = 22.86   # ESP32-S3-DevKitC-1: Abstand der beiden Buchsenreihen
 DEVKIT_W, DEVKIT_L = 25.5, 63.5
-DRV8833_ROW_SPACING = 10.16  # Pololu #2130: 0,5" breit, Reihen 0,4" auseinander
-DRV8833_W, DRV8833_L = 12.7, 20.3
+DRV8833_ROW_SPACING = 15.24  # generisches Modul "HW-627" 2x6 (Amazon); gemessen 15,0-15,3, das gleicht die 1,0-mm-Bohrung aus
+DRV8833_W, DRV8833_L = 18.5, 16.0
 DEVKIT_OUTLINE_DY = 3.30     # Pinfeld sitzt 3,3 mm zum Antennenende hin (Pin 1 = Antennenende, 1,40 mm vom Rand)
 # MT3608-Modul: Lochraster nicht 2,54-kompatibel (6,45–6,8 / 30,5–31 mm) -> Modul per 4 Drähten an Stiftleiste (ponytail)
 
@@ -40,11 +40,14 @@ DEVKIT_PINS = [(str(i + 1), n, 'L', i, 'power_in' if n in ('5V',) else 'passive'
                for i, n in enumerate(DEVKIT_J1)] + \
               [(str(i + 23), n, 'R', i, 'passive' if n == 'GND' else 'bidirectional') for i, n in enumerate(DEVKIT_J3)]
 
-# Pololu DRV8833 (#2130), Draufsicht, GND-Ende oben: links 1–8, rechts 9–16 (Pololu-Pinout-Bild 0J3866)
-DRV8833_ROW1 = ['GND', 'VMM', 'BIN1', 'BIN2', 'AIN2', 'AIN1', 'nSLEEP', 'nFAULT']
-DRV8833_ROW2 = ['GND2', 'VIN', 'BOUT1', 'BOUT2', 'AOUT2', 'AOUT1', 'AISEN', 'BISEN']
+# DRV8833-Modul HW-627, Draufsicht Bauteilseite: links 1-6, rechts 7-12 (EEP = nSLEEP, ULT = nFAULT)
+DRV8833_ROW1 = ['EEP', 'OUT1', 'OUT2', 'OUT3', 'OUT4', 'ULT']
+DRV8833_ROW2 = ['IN4', 'IN3', 'GND', 'VCC', 'IN2', 'IN1']
 DRV8833_PINS = [(str(i + 1), n, 'L', i, 'passive') for i, n in enumerate(DRV8833_ROW1)] + \
-               [(str(i + 9), n, 'R', i, 'passive') for i, n in enumerate(DRV8833_ROW2)]
+               [(str(i + 7), n, 'R', i, 'passive') for i, n in enumerate(DRV8833_ROW2)]
+
+DRV8833_SILK = [(n, 0, -1.9, 'C') for n in ('EEP', 'O1', 'O2', 'O3', 'O4', 'ULT')] + \
+               [(n, 0, 1.9, 'C') for n in ('IN4', 'IN3', 'GND', 'VCC', 'IN2', 'IN1')]
 
 MT3608_PINS = [('1', 'VIN+', 'L', 0, 'passive'), ('2', 'VIN-', 'L', 1, 'passive'),
                ('3', 'VOUT+', 'R', 0, 'passive'), ('4', 'VOUT-', 'R', 1, 'passive')]
@@ -53,7 +56,7 @@ CUSTOM_SYMBOLS = {
     'ESP32-S3-DevKitC-1': make_custom_symbol('ESP32-S3-DevKitC-1', DEVKIT_PINS, width=25.4, ref_prefix='U',
                                              desc='Espressif ESP32-S3-DevKitC-1 N16R8, gesteckt (2x 1x22 Buchsenleiste)'),
     'DRV8833_Breakout': make_custom_symbol('DRV8833_Breakout', DRV8833_PINS, width=20.32, ref_prefix='U',
-                                           desc='Pololu DRV8833 Dual Motor Driver Carrier #2130 (Sockel 2x 1x8)'),
+                                           desc='DRV8833-Modul HW-627, 2 H-Bruecken (Sockel 2x 1x6, Reihen 15,24 mm)'),
     'MT3608_Module': make_custom_symbol('MT3608_Module', MT3608_PINS, width=17.78, ref_prefix='U',
                                         desc='MT3608 Step-up-Modul, VM-Boost (optional)'),
 }
@@ -96,8 +99,9 @@ def tp(ref, net, x, y):
     return (ref, TP[0], TP[1], net, TP[2], {'1': net}, dict(x=x, y=y, rot=0))
 
 
-def conn(ref, n, value, fp, nets, x, y, rot=0, lib='Connector_Generic', dnp=False):
-    return (ref, lib, f'Conn_01x{n:02d}', value, fp, {str(i + 1): nets[i] for i in range(n)}, dict(x=x, y=y, rot=rot), dnp)
+def conn(ref, n, value, fp, nets, x, y, rot=0, lib='Connector_Generic', dnp=False, side='F'):
+    return (ref, lib, f'Conn_01x{n:02d}', value, fp, {str(i + 1): nets[i] for i in range(n)},
+            dict(x=x, y=y, rot=rot, side=side), dnp)
 
 
 def devkit_nets():
@@ -113,9 +117,8 @@ def devkit_nets():
 
 
 def drv_nets(a_pwm, a_dir, b_pwm, b_dir, aout, bout):
-    m = {'VIN': 'VM', 'GND': 'GND', 'AOUT1': aout[0], 'AOUT2': aout[1], 'BOUT2': bout[1], 'BOUT1': bout[0],
-         'VMM': None, 'GND2': 'GND', 'nSLEEP': '3V3', 'nFAULT': None, 'AIN1': a_pwm, 'AIN2': a_dir,
-         'BIN2': b_dir, 'BIN1': b_pwm, 'AISEN': None, 'BISEN': None}
+    m = {'VCC': 'VM', 'GND': 'GND', 'EEP': 'DRV_EN', 'ULT': None, 'IN1': a_pwm, 'IN2': a_dir, 'IN3': b_pwm, 'IN4': b_dir,
+         'OUT1': aout[0], 'OUT2': aout[1], 'OUT3': bout[0], 'OUT4': bout[1]}
     return {num: m[name] for num, name, *_ in DRV8833_PINS}
 
 
@@ -125,12 +128,12 @@ MAINBOARD = {
     'name': 'mainboard', 'title': 'Desk-Mate Mainboard (Base)', 'w': MAIN_W, 'h': MAIN_H,
     'sections': [
         ('Versorgung: J1 (Schraubklemme <- USB-C-Breakout in der Rueckwand, CC1/CC2 je 5k1) 5V/3A -> Polyfuse -> SB540 -> 5V-Rail; LD1117V33 fuer Peripherie; PSU_SENSE vor der Diode (10k/15k -> 3,0 V)', [
-            conn('J1', 4, 'USB-C-Breakout 5V/3A (VBUS GND CC1 CC2)', MKDS4, ['VBUS', 'GND', 'CC1', 'CC2'], 52, 6),
+            conn('J1', 4, 'USB-C-Breakout 5V/3A (VBUS GND CC1 CC2)', MKDS4, ['VBUS', 'GND', 'CC1', 'CC2'], 52, 6, 180),   # 180 Grad: Drahtoeffnungen zeigen zur Rueckwand
             r('R1', '5k1', 'CC1', 'GND', 40, 14.5), r('R2', '5k1', 'CC2', 'GND', 40, 18.5),
-            ('F1', 'Device', 'Polyfuse', '3A RXEF300', 'deskmate:Polyfuse_Radial_P5.08mm',
-             {'1': 'VBUS', '2': 'VBUS_F'}, dict(x=55, y=15.5, rot=0)),
-            ('D1', 'Device', 'D_Schottky', 'SB540', 'Diode_THT:D_DO-201_P15.24mm_Horizontal',
-             {'2': 'VBUS_F', '1': '5V'}, dict(x=57, y=21, rot=0)),
+            ('F1', 'Device', 'Polyfuse', '3A RUEF300', 'deskmate:Polyfuse_Radial_P5.08mm',
+             {'1': 'VBUS', '2': 'VBUS_F'}, dict(x=57, y=15.5, rot=180)),
+            ('D1', 'Device', 'D_Schottky', 'SB540', 'Diode_THT:D_DO-201AD_P15.24mm_Horizontal',
+             {'2': 'VBUS_F', '1': '5V'}, dict(x=57, y=21, rot=180)),
             r('R3', '10k', 'VBUS_F', 'PSU_SENSE', 40, 22.5), r('R4', '15k', 'PSU_SENSE', 'GND', 40, 26.5),
             cp('C1', '1000u/16V', '5V', 'GND', 73, 12, fp=CP1000),
             ('U2', 'Regulator_Linear', 'LD1117V33', 'LD1117V33', 'Package_TO_SOT_THT:TO-220-3_Vertical',
@@ -148,14 +151,15 @@ MAINBOARD = {
             r('R6', '4k7', 'I2C_SDA', '3V3', 40, 34), r('R7', '4k7', 'I2C_SCL', '3V3', 40, 38),
             r('R8', '10k', 'IO_INT', '3V3', 40, 42),
         ]),
-        ('Motor: 2x DRV8833 (PWM+DIR), VM = 5V (JP1 Default) oder MT3608-Boost an U5; nSLEEP fest an 3V3', [
-            ('U3', 'deskmate', 'DRV8833_Breakout', 'DRV8833 Pololu #2130', 'deskmate:DRV8833_Socket',
+        ('Motor: 2x DRV8833 (PWM+DIR), VM = 5V (JP1 Default) oder MT3608-Boost an U5; EEP (nSLEEP) ueber R9 an 3V3, falls ein Modul EEP per Loetjumper auf VM zieht', [
+            ('U3', 'deskmate', 'DRV8833_Breakout', 'DRV8833-Modul HW-627', 'deskmate:DRV8833_Socket',
              drv_nets('FADER1_PWM', 'FADER1_DIR', 'FADER2_PWM', 'FADER2_DIR', ('MOT1A', 'MOT1B'), ('MOT2A', 'MOT2B')),
-             dict(x=53, y=45, rot=0)),
-            ('U4', 'deskmate', 'DRV8833_Breakout', 'DRV8833 Pololu #2130 (Fader 3/4)', 'deskmate:DRV8833_Socket',
+             dict(x=54.7, y=45.5, rot=90)),   # Ausgaenge zeigen zum Frontpanel-Stecker
+            ('U4', 'deskmate', 'DRV8833_Breakout', 'DRV8833-Modul HW-627 (Fader 3/4)', 'deskmate:DRV8833_Socket',
              drv_nets('FADER3_PWM', 'FADER3_DIR', 'FADER4_PWM', 'FADER4_DIR', ('MOT3A', 'MOT3B'), ('MOT4A', 'MOT4B')),
-             dict(x=69, y=45, rot=0)),
-            cp('C2', '100u', 'VM', 'GND', 53, 60), cp('C3', '100u', 'VM', 'GND', 69, 60),
+             dict(x=71.5, y=45.5, rot=90)),
+            r('R9', '10k', 'DRV_EN', '3V3', 40, 46),
+            cp('C2', '100u', 'VM', 'GND', 54.7, 60), cp('C3', '100u', 'VM', 'GND', 71.5, 60),
             jp3('JP1', 'VM: 1=5V 3=Boost', '5V', 'VM', 'VBOOST', 58, 31),
             ('U5', 'deskmate', 'MT3608_Module', 'MT3608 Boost ~9V (optional, 4 Draehte)', HDR % 4,
              {'1': '5V', '2': 'GND', '3': 'VBOOST', '4': 'GND'}, dict(x=79, y=29, rot=90), True),
@@ -171,17 +175,24 @@ MAINBOARD = {
             ('J7', 'Connector_Generic', 'Conn_02x05_Odd_Even', 'Augen-Kabel IDC 2x5', IDC10, EYE_CABLE,
              dict(x=95, y=21.5, rot=0)),
             ('J2', 'Connector_Generic', 'Conn_02x15_Odd_Even', 'IDC 2x15 -> Frontpanel', IDC, IDC_NETS,
-             dict(x=52, y=95, rot=90)),
+             dict(x=52, y=93.4, rot=90)),
         ]),
         ('Mechanik', [hole('H1', 4, 4), hole('H2', 96, 4), hole('H3', 4, 96), hole('H4', 96, 96)]),
     ],
     'pwr_flags': ['VBUS', '5V', 'GND', 'VM', 'VBOOST'],
-    'netclasses': {'Power': (['5V', 'VBUS', 'VBUS_F', 'VM', 'VBOOST', 'GND'], 1.0),
+    'netclasses': {'Power': (['5V', 'VBUS', 'VBUS_F', 'VM', 'VBOOST'], 1.0),
+                   'Masse': (['GND'], 0.5),   # schmal: den Strom traegt die Masseflaeche auf beiden Lagen
                    'Motor': (['MOT1A', 'MOT1B', 'MOT2A', 'MOT2B', 'MOT3A', 'MOT3B', 'MOT4A', 'MOT4B'], 0.6),
                    'Power3V3': (['3V3'], 0.6)},
     'keepout': [(2, 70, 34, 88)],   # unter der DevKit-Antenne (x1,y1,x2,y2): keine Kupferflaeche
+    'keepout_tracks': [(6, 73, 30, 86)],   # direkt unter der Antenne: auch keine Leiterbahnen/Vias
     # Feste Leiterbahnen VOR dem Autorouter (Netz, Breite, Lage, Punkte)
-    'pre_tracks': [('GND', 0.4, 'F.Cu', [('U1', '23'), (3.0, 68.67)]),   # Pad 23 liegt an der Antennen-Sperrzone, Flaeche kommt nicht hin
+    'pre_tracks': [
+                   # 3-A-Pfad J1 -> F1 -> D1 -> C1 breit und kurz auf der Oberseite
+                   ('VBUS', 2.5, 'F.Cu', [('J1', '1'), ('F1', '1')]),
+                   ('VBUS_F', 2.5, 'F.Cu', [('F1', '2'), ('D1', '2')]),
+                   ('5V', 2.5, 'F.Cu', [('D1', '1'), ('C1', '1')]),
+                   ('GND', 0.4, 'F.Cu', [('U1', '23'), (3.0, 68.67)]),   # Pad 23 liegt an der Antennen-Sperrzone, Flaeche kommt nicht hin
                    # 5-V-Schiene C4+ -> Servos -> ARGB -> C5+ bei x=92,5, an R5 vorbei (Freerouting fand sie mit 1 mm nicht)
                    ('5V', 1.0, 'F.Cu', [('C4', '1'), (83.25, 39.2), (92.5, 39.2), (92.5, 62.46), ('J5', '1')]),
                    ('5V', 1.0, 'F.Cu', [(92.5, 41.0), ('J3', '2')]),
@@ -191,14 +202,17 @@ MAINBOARD = {
     # ('pins', Ref, [Namen je Pad], dx, dy, Dreh, Ausr., Groesse) -- Name auch als (s, dx, dy, Ausr.)
     'silk': [
         ('hideref', ['J1', 'J3', 'J4', 'J5', 'J6', 'U3', 'U4', 'U5', 'TP1', 'TP2', 'TP3']),
-        ('moveref', 'F1', 47.6, 15.5),
+        ('moveref', 'F1', 48.6, 15.5),
+        ('moveref', 'R1', 32.7, 14.5), ('moveref', 'R2', 32.7, 18.5), ('moveref', 'R3', 32.7, 22.5), ('moveref', 'R4', 32.7, 26.5),
+        ('moveref', 'R6', 32.7, 34), ('moveref', 'R7', 32.7, 38), ('moveref', 'R8', 32.7, 42), ('moveref', 'R9', 32.7, 46),
+        ('moveref', 'D1', 50.2, 24.8), ('moveref', 'C6', 60, 26.5),
         ('logo', 54, 76, 14, 'F'),
         ('text', 'DESK-MATE', 64.5, 73.5, 3.0, 0, 'F', 'L', True),
         ('text', 'MAINBOARD · BASE', 64.5, 77.5, 1.4, 0, 'F', 'L', False),
-        ('text', 'Rev 1 · 2026-10', 64.5, 80.5, 1.1, 0, 'F', 'L', False),
+        ('text', 'Rev 1 · 2026-12', 64.5, 80.5, 1.1, 0, 'F', 'L', False),
         ('text', 'USB-C IN 5V/3A', 40.6, 4.5, 1.2, 0, 'F', 'R', True),
         ('text', 'Kabel vom Breakout', 40.6, 7.0, 0.8, 0, 'F', 'R', False),
-        ('pins', 'J1', ['VBUS', 'GND', 'CC1', 'CC2'], 0, 5.7, 0, 'C', 1.0),
+        ('pins', 'J1', ['VBUS', 'GND', 'CC1', 'CC2'], 0, 6.4, 0, 'C', 1.0),
         ('pins', 'TP1', ['5V'], 0, -2.3, 0, 'C', 0.8), ('pins', 'TP2', ['3V3'], 0, -2.3, 0, 'C', 0.8),
         ('pins', 'TP3', ['GND'], 0, -2.3, 0, 'C', 0.8),
         ('text', 'I2C · BME680', 82, 1.7, 0.8, 0, 'F', 'C', True),
@@ -211,23 +225,24 @@ MAINBOARD = {
         ('pins', 'U5', ['IN+', 'IN-', 'OUT+', 'OUT-'], 0, -1.7, 90, 'L', 0.8),
         ('text', 'VM  1-2: 5V   2-3: BOOST', 58, 33.3, 0.8, 0, 'F', 'C', False),
         ('pins', 'J8', [('RST', -1.7, 0, 'R'), ('GND', 1.7, 0, 'L'), ('BOOT', -1.7, 0, 'R'), ('GND', 1.7, 0, 'L')], 0, 0, 0, 'C', 0.8),
-        ('text', 'DRV8833 · FADER 1+2', 53, 45, 1.0, 90, 'F', 'C', False),
-        ('text', 'DRV8833 · FADER 3+4', 69, 45, 1.0, 90, 'F', 'C', False),
+        ('text', 'DRV8833', 54.7, 44.4, 1.0, 0, 'F', 'C', True), ('text', 'FADER 1+2', 54.7, 46.4, 1.0, 0, 'F', 'C', False),
+        ('text', 'DRV8833', 71.5, 44.4, 1.0, 0, 'F', 'C', True), ('text', 'FADER 3+4', 71.5, 46.4, 1.0, 0, 'F', 'C', False),
+        ('pins', 'U3', DRV8833_SILK, 0, 0, 0, 'C', 0.8),
+        ('pins', 'U4', DRV8833_SILK, 0, 0, 0, 'C', 0.8),
         ('text', 'ESP32-S3-DevKitC-1', 18, 42, 1.5, 90, 'F', 'C', True),
-        ('text', 'FRONTPANEL', 52, 88.9, 1.2, 0, 'F', 'C', True),
+        ('text', 'FRONTPANEL', 52, 87.2, 1.2, 0, 'F', 'C', True),
         ('logo', 18, 33, 16, 'B'),
         ('text', 'DESK-MATE', 18, 55, 3.0, 90, 'B', 'C', True),
         ('text', 'MAINBOARD · BASE · Rev 1', 63, 70, 1.2, 0, 'B', 'C', True),
         ('text', 'github.com/Kalilinuxloverr/Desk-Mate', 63, 73, 1.0, 0, 'B', 'C', False),
         ('text', 'Leon Fröhlich · 2026', 63, 75.8, 1.0, 0, 'B', 'C', False),
-        ('text', 'JLCJLCJLCJLC', 63, 79, 1.0, 0, 'B', 'C', False),
     ],
 }
 
 
 def fader_header(n, x, y):
     return conn(f'J{13 + n}', 8, f'Fader {n} (MOT+ MOT- GND 3V3 WIPER GND TOUCH GND)', HDR % 8,
-                [f'MOT{n}A', f'MOT{n}B', 'GND', '3V3', f'WIPER{n}_RAW', 'GND', f'TOUCH{n}', 'GND'], x, y, 0)
+                [f'MOT{n}A', f'MOT{n}B', 'GND', '3V3', f'WIPER{n}_RAW', 'GND', f'TOUCH{n}', 'GND'], x, y, 0, side='B')
 
 
 # ================================================================ FRONTPANEL 120 x 136
@@ -242,15 +257,16 @@ FRONTPANEL = {
     'sections': [
         ('IDC vom Mainboard (Belegung Spec 2.4)', [
             ('J9', 'Connector_Generic', 'Conn_02x15_Odd_Even', 'IDC 2x15 <- Mainboard', IDC, IDC_NETS,
-             dict(x=60, y=130, rot=90)),
+             dict(x=60, y=130, rot=270, side='B')),
         ]),
         ('MCP23017 (0x20): Tasten 1-10 gegen GND (interne Pull-ups), Encoder, DISP_RST (10k Pull-up, geht ueber IDC 29 auch zu den Augen), Backlight-Enable; INTA direkt an IO_INT', [
             ('U8', 'Interface_Expansion', 'MCP23017x-x-SP', 'MCP23017-E/SP', 'Package_DIP:DIP-28_W7.62mm_Socket',
-             {'1': 'KEY9', '2': 'KEY10', '3': 'ENC_A', '4': 'ENC_B', '5': 'ENC_SW', '6': 'DISP_RST', '7': 'BL_EN_MCP',
-              '8': None, '9': '3V3', '10': 'GND', '11': None, '12': 'I2C_SCL', '13': 'I2C_SDA', '14': None,
+             {'1': 'KEY8', '2': 'KEY9', '3': 'KEY10', '4': 'ENC_A', '5': 'ENC_B', '6': 'ENC_SW', '7': None,
+              '8': 'BL_EN_MCP',   # GPB7 und GPA7 sind beim MCP23017 nur Ausgaenge (DS20001952D)
+              '9': '3V3', '10': 'GND', '11': None, '12': 'I2C_SCL', '13': 'I2C_SDA', '14': None,
               '15': 'GND', '16': 'GND', '17': 'GND', '18': '3V3', '19': None, '20': 'IO_INT',
               '21': 'KEY1', '22': 'KEY2', '23': 'KEY3', '24': 'KEY4', '25': 'KEY5', '26': 'KEY6', '27': 'KEY7',
-              '28': 'KEY8'}, dict(x=18, y=100, rot=0)),
+              '28': 'DISP_RST'}, dict(x=18, y=100, rot=0)),
             c('C12', '100n', '3V3', 'GND', 18, 79),
             r('R17', '10k', 'DISP_RST', '3V3', 18, 121.5),
         ] + [('SW%d' % (i + 1), 'Switch', 'SW_Push', 'Soft-Key %d' % (i + 1),
@@ -264,15 +280,15 @@ FRONTPANEL = {
               {'1': 'KEY9', '2': 'GND'}, dict(x=SOFT_X[2], y=MACRO_Y2, rot=0)),
              ('SW10', 'Switch', 'SW_Push', 'Makro 4', 'Button_Switch_Keyboard:SW_Cherry_MX_1.00u_PCB',
               {'1': 'KEY10', '2': 'GND'}, dict(x=SOFT_X[3], y=MACRO_Y2, rot=0)),
-             ('ENC1', 'Device', 'RotaryEncoder_Switch', 'EC11 mit Taster',
-              'Rotary_Encoder:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm',
-              {'A': 'ENC_A', 'B': 'ENC_B', 'C': 'GND', 'S1': 'ENC_SW', 'S2': 'GND'}, dict(x=100, y=108, rot=0)),
+             ('ENC1', 'Device', 'RotaryEncoder_Switch_MP', 'STEC12E08',   # Reichelt; Lochbild per ALPS-Zeichnung geprueft
+              'Rotary_Encoder:RotaryEncoder_Alps_EC12E-Switch_Vertical_H20mm',
+              {'A': 'ENC_A', 'B': 'ENC_B', 'C': 'GND', 'S1': 'ENC_SW', 'S2': 'GND', 'MP': 'GND'}, dict(x=100, y=108, rot=0)),
              c('C13', '10n', 'ENC_A', 'GND', 95, 128), c('C14', '10n', 'ENC_B', 'GND', 105, 128)]),
-        ('Bauch-Display ILI9341 2.8in SPI (MSP2807, 14-Pin, Header links); Backlight 150 mA: High-Side BC327 direkt vom MCP GPB6 (low = an); 10k B-E haelt aus, bis der MCP konfiguriert ist', [
+        ('Bauch-Display ILI9341 2.8in SPI (MSP2807, 14-Pin, Header links); Backlight 150 mA: High-Side BC327 direkt vom MCP GPB7 (low = an); 10k B-E haelt aus, bis der MCP konfiguriert ist', [
             conn('DSP1', 14, 'ILI9341 2.8in SPI', SOCK % 14,
                  ['3V3', 'GND', 'CS_BELLY', 'DISP_RST', 'SPI_DC', 'SPI_MOSI', 'SPI_SCK', 'BELLY_BL', None, None, None,
                   None, None, None], DSP_X0 + 2.0, DSP_Y0 + 8.49 + 16.51, 0),
-            ('Q1', 'Transistor_BJT', 'BC327', 'BC327', 'Package_TO_SOT_THT:TO-92_Inline',
+            ('Q1', 'Transistor_BJT', 'BC327', 'BC327', 'Package_TO_SOT_THT:TO-92_Inline_Wide',
              {'1': 'BELLY_BL', '2': 'BL_BASE', '3': '3V3'}, dict(x=40, y=30, rot=0)),
             r('R11', '1k', 'BL_EN_MCP', 'BL_BASE', 68, 20), r('R10', '10k', 'BL_BASE', '3V3', 82, 20),
         ]),
@@ -283,7 +299,7 @@ FRONTPANEL = {
             r('R15', '1k', 'WIPER3_RAW', 'FADER3_WIPER', 9, 51, 90), c('C17', '100n', 'FADER3_WIPER', 'GND', 9, 60),
             r('R16', '1k', 'WIPER4_RAW', 'FADER4_WIPER', 111, 51, 90), c('C18', '100n', 'FADER4_WIPER', 'GND', 111, 60),
             conn('J18', 9, 'MPR121 per Kabel (ADDR am Modul an GND)', HDR % 9,
-                 ['3V3', 'GND', 'I2C_SCL', 'I2C_SDA', 'IO_INT', 'TOUCH1', 'TOUCH2', 'TOUCH3', 'TOUCH4'], 92, 88, 90),
+                 ['3V3', 'GND', 'I2C_SCL', 'I2C_SDA', 'IO_INT', 'TOUCH1', 'TOUCH2', 'TOUCH3', 'TOUCH4'], 92, 88, 90, side='B'),
         ]),
         ('Mechanik: 4 Ecken + 4 Display-Abstandshalter (M3 x 11 mm, Raster 76,08 x 44)', [
             hole('H5', 4, 4), hole('H6', 116, 4), hole('H7', 4, 132), hole('H8', 116, 132),
@@ -291,35 +307,36 @@ FRONTPANEL = {
             hole('H11', DSP_X0 + 4.96, DSP_Y0 + 47.0), hole('H12', DSP_X0 + 81.04, DSP_Y0 + 47.0)]),
     ],
     'pwr_flags': ['5V', '3V3', 'GND'],
-    'netclasses': {'Power': (['5V', 'GND'], 0.8), 'Power3V3': (['3V3', 'BELLY_BL'], 0.6),
+    'netclasses': {'Power': (['5V'], 0.8), 'Masse': (['GND'], 0.5), 'Power3V3': (['3V3', 'BELLY_BL'], 0.6),
                    'Motor': (['MOT1A', 'MOT1B', 'MOT2A', 'MOT2B', 'MOT3A', 'MOT3B', 'MOT4A', 'MOT4B'], 0.6)},
     'keepout': [],
     'silk': [
-        ('hideref', ['J9', 'J14', 'J15', 'J16', 'J17']),
+        ('hideref', ['J9', 'J14', 'J15', 'J16', 'J17', 'J18']),
+        ('moveref', 'C12', 23.2, 79), ('moveref', 'C13', 90.2, 128), ('moveref', 'C14', 109.8, 128),
         ('logo', 58, 38, 20, 'F'),
         ('text', 'DESK-MATE', 73, 35.5, 3.5, 0, 'F', 'L', True),
         ('text', 'FRONTPANEL · DECK', 73, 40.5, 1.5, 0, 'F', 'L', False),
-        ('text', 'Rev 1 · 2026-10', 73, 43.5, 1.1, 0, 'F', 'L', False),
+        ('text', 'Rev 1 · 2026-12', 73, 43.5, 1.1, 0, 'F', 'L', False),
         ('logo', 92, 121.5, 9, 'F'),
         ('text', 'DESK-MATE', 98.5, 121.3, 1.6, 0, 'F', 'L', True),
         ('text', 'Frontpanel Rev 1', 98.5, 123.9, 0.9, 0, 'F', 'L', False),
         ('text', 'DISPLAY 2,8 ZOLL', 21.6, 31, 1.0, 90, 'F', 'C', True),
         ('pins', 'DSP1', ['VCC', 'GND', 'CS', 'RST', 'DC', 'SDI', 'SCK', 'LED', 'SDO', 'T_CLK', 'T_CS', 'T_DIN', 'T_DO', 'T_IRQ'],
          -1.7, 0, 0, 'R', 0.8),
-        ('text', 'FADER 1', 2.6, 90, 1.0, 90, 'F', 'C', True),
-        ('text', 'FADER 3', 2.6, 112, 1.0, 90, 'F', 'C', True),
-        ('text', 'FADER 2', 117.4, 88, 1.0, 90, 'F', 'C', True),
-        ('text', 'FADER 4', 117.4, 110, 1.0, 90, 'F', 'C', True),
+        # Stecker sitzen hinten (Kabel ins Gehaeuse) -> Beschriftung hinten
+        ('text', 'FADER 1', 2.6, 90, 1.0, 90, 'B', 'C', True),
+        ('text', 'FADER 3', 2.6, 112, 1.0, 90, 'B', 'C', True),
+        ('text', 'FADER 2', 117.4, 88, 1.0, 90, 'B', 'C', True),
+        ('text', 'FADER 4', 117.4, 110, 1.0, 90, 'B', 'C', True),
     ] + [('pins', f'J{r}', ['M+', 'M-', 'GND', '3V3', 'WIP', 'GND', 'TCH', 'GND'], dx, 0, 0, j, 0.8)
          for r, dx, j in ((14, 1.7, 'L'), (16, 1.7, 'L'), (15, -1.7, 'R'), (17, -1.7, 'R'))] + [
-        ('text', 'MPR121', 92, 85.6, 1.0, 0, 'F', 'C', True),
+        ('text', 'MPR121 TOUCH', 92, 85.6, 1.0, 0, 'B', 'C', True),
         ('pins', 'J18', ['3V3', 'GND', 'SCL', 'SDA', 'IRQ', 'T1', 'T2', 'T3', 'T4'], 0, 1.7, 90, 'R', 0.8),
-        ('text', 'MAINBOARD', 35.5, 131, 1.2, 0, 'F', 'R', True),
+        ('text', 'MAINBOARD', 35.5, 131, 1.2, 0, 'B', 'L', True),
         ('logo', 60, 36, 22, 'B'),
         ('text', 'DESK-MATE · FRONTPANEL · Rev 1', 60, 47.8, 1.2, 0, 'B', 'C', True),
         ('text', 'github.com/Kalilinuxloverr/Desk-Mate', 60, 50.4, 1.0, 0, 'B', 'C', False),
         ('text', 'Leon Fröhlich · 2026', 60, 52.8, 1.0, 0, 'B', 'C', False),
-        ('text', 'JLCJLCJLCJLC', 60, 55.2, 1.0, 0, 'B', 'C', False),
     ],
 }
 
@@ -328,12 +345,12 @@ EYE_W, EYE_H = 42.0, 30.0
 EYEADAPTER = {
     'name': 'eye-adapter', 'title': 'Desk-Mate Augen-Adapter (Kopf)', 'w': EYE_W, 'h': EYE_H,
     'sections': [
-        ('Nur Stecker: IDC 2x5 vom Mainboard -> 2x 1x7-Stiftleiste in GC9A01-Reihenfolge (VCC GND SCL SDA RES DC CS), Displays per Dupont-Kabel; DISP_RST kommt vom MCP23017', [
+        ('Nur Stecker: IDC 2x5 vom Mainboard -> 2x 1x7-Stiftleiste in GC9A01-Reihenfolge (VCC GND SCL SDA DC CS RST), Displays per Dupont-Kabel; DISP_RST kommt vom MCP23017', [
             ('J11', 'Connector_Generic', 'Conn_02x05_Odd_Even', 'IDC 2x5 vom Mainboard J7', IDC10, EYE_CABLE,
              dict(x=21, y=8, rot=90)),
-            conn('J12', 7, 'GC9A01 links (Dupont)', HDR % 7, ['3V3', 'GND', 'SPI_SCK', 'SPI_MOSI', 'DISP_RST', 'SPI_DC', 'CS_EYE_L'],
+            conn('J12', 7, 'GC9A01 links (Dupont)', HDR % 7, ['3V3', 'GND', 'SPI_SCK', 'SPI_MOSI', 'SPI_DC', 'CS_EYE_L', 'DISP_RST'],
                  11, 24, 90),
-            conn('J13', 7, 'GC9A01 rechts (Dupont)', HDR % 7, ['3V3', 'GND', 'SPI_SCK', 'SPI_MOSI', 'DISP_RST', 'SPI_DC', 'CS_EYE_R'],
+            conn('J13', 7, 'GC9A01 rechts (Dupont)', HDR % 7, ['3V3', 'GND', 'SPI_SCK', 'SPI_MOSI', 'SPI_DC', 'CS_EYE_R', 'DISP_RST'],
                  31, 24, 90),
             c('C20', '100n', '3V3', 'GND', 14, 17.5),
             c('C21', '100n', '3V3', 'GND', 28, 17.5),
@@ -350,11 +367,10 @@ EYEADAPTER = {
         ('text', 'MAINBOARD', 21, 1.7, 0.8, 0, 'F', 'C', True),
         ('text', 'AUGE L', 6, 20.8, 0.9, 0, 'F', 'C', True),
         ('text', 'AUGE R', 36, 20.8, 0.9, 0, 'F', 'C', True),
-        ('pins', 'J12', ['VCC', 'GND', 'SCL', 'SDA', 'RES', 'DC', 'CS'], 0, 1.7, 90, 'R', 0.8),
-        ('pins', 'J13', ['VCC', 'GND', 'SCL', 'SDA', 'RES', 'DC', 'CS'], 0, 1.7, 90, 'R', 0.8),
+        ('pins', 'J12', ['VCC', 'GND', 'SCL', 'SDA', 'DC', 'CS', 'RST'], 0, 1.7, 90, 'R', 0.8),
+        ('pins', 'J13', ['VCC', 'GND', 'SCL', 'SDA', 'DC', 'CS', 'RST'], 0, 1.7, 90, 'R', 0.8),
         ('logo', 5.5, 12, 7, 'B'),
         ('text', 'github.com/Kalilinuxloverr/Desk-Mate', 21, 20.5, 0.8, 0, 'B', 'C', False),
-        ('text', 'JLCJLCJLCJLC', 36.6, 12, 0.8, 0, 'B', 'C', False),
     ],
 }
 

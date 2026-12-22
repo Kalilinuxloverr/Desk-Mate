@@ -39,3 +39,9 @@ hardware/kicad/**/*.dsn
 hardware/kicad/**/*.ses
 hardware/kicad/**/freerouting.log
 hardware/kicad/**/fab/gerber/
+
+# 3D-Zwischenstände (7 MB je Datei; export_fab.py und render3d.py erzeugen sie neu)
+hardware/kicad/**/fab/*.glb
+hardware/3d/ansicht/*.glb
+hardware/3d/ansicht/alle.png
+hardware/3d/ansicht/gehaeuse-*.png

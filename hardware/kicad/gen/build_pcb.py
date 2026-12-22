@@ -17,7 +17,7 @@ import pcbnew
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 KI_FP = '/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints'
-JAR = os.path.expanduser('~/Applications/freerouting-2.3.0.jar')
+JAR = os.path.expanduser(os.environ.get('FREEROUTING_JAR', '~/Applications/freerouting-2.5.0.jar'))
 
 SKELETON = '''(kicad_pcb (version 20260206) (generator "pcbnew") (generator_version "10.0")
 \t(general (thickness 1.6) (legacy_teardrops no))
@@ -53,6 +53,25 @@ def add_line(board, x1, y1, x2, y2, layer=pcbnew.Edge_Cuts, width=0.1):
     s.SetLayer(layer)
     s.SetWidth(mm(width))
     board.Add(s)
+
+
+def add_outline(board, w, h, r=3.0):
+    """Platinenumriss mit runden Ecken."""
+    for a in ((r, 0, w - r, 0), (w, r, w, h - r), (w - r, h, r, h), (0, h - r, 0, r)):
+        add_line(board, *a)
+    k = r * (1 - math.sqrt(0.5))
+    for (x1, y1), (xm, ym), (x2, y2) in (((0, r), (k, k), (r, 0)), ((w - r, 0), (w - k, k), (w, r)),
+                                         ((w, h - r), (w - k, h - k), (w - r, h)), ((r, h), (k, h - k), (0, h - r))):
+        s = pcbnew.PCB_SHAPE(board)
+        s.SetShape(pcbnew.SHAPE_T_ARC)
+        s.SetArcGeometry(V(x1, y1), V(xm, ym), V(x2, y2))
+        s.SetLayer(pcbnew.Edge_Cuts)
+        s.SetWidth(mm(0.1))
+        board.Add(s)
+
+
+def courtyard(fp):
+    return fp.GetCourtyard(pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd).BBox()
 
 
 JUST = {'L': pcbnew.GR_TEXT_H_ALIGN_LEFT, 'C': pcbnew.GR_TEXT_H_ALIGN_CENTER, 'R': pcbnew.GR_TEXT_H_ALIGN_RIGHT}
@@ -151,16 +170,18 @@ def add_silk(board, items):
                 ldx, ldy, lj = (dx, dy, just) if isinstance(lab, str) else lab[1:]
                 lab = lab if isinstance(lab, str) else lab[0]
                 p = pad.GetPosition()
-                add_text(board, lab, pcbnew.ToMM(p.x) + ldx, pcbnew.ToMM(p.y) + ldy, pcbnew.F_SilkS, size, rot, lj)
+                back = fps[ref].IsFlipped()   # gespiegelter Text laeuft andersherum -> L/R tauschen
+                add_text(board, lab, pcbnew.ToMM(p.x) + ldx, pcbnew.ToMM(p.y) + ldy,
+                         side['B' if back else 'F'], size, rot, {'L': 'R', 'R': 'L', 'C': 'C'}[lj] if back else lj)
 
 
-def add_zone(board, net, layer, x1, y1, x2, y2, rule_area=False):
+def add_zone(board, net, layer, x1, y1, x2, y2, rule_area=False, no_tracks=False):
     z = pcbnew.ZONE(board)
     if rule_area:
         z.SetIsRuleArea(True)
         (getattr(z, 'SetDoNotAllowZoneFills', None) or z.SetDoNotAllowCopperPour)(True)
-        z.SetDoNotAllowTracks(False)
-        z.SetDoNotAllowVias(False)
+        z.SetDoNotAllowTracks(no_tracks)
+        z.SetDoNotAllowVias(no_tracks)
         ls = pcbnew.LSET()
         ls.addLayer(pcbnew.F_Cu)
         ls.addLayer(pcbnew.B_Cu)
@@ -210,7 +231,9 @@ def build(name, force=False, route=True, attempts=6):
         pc = p['pcb']
         fp.SetOrientationDegrees(pc.get('rot', 0))
         fp.SetPosition(V(0, 0))
-        bb = fp.GetCourtyard(pcbnew.F_CrtYd).BBox()
+        if pc.get('side') == 'B':
+            fp.Flip(V(0, 0), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+        bb = courtyard(fp)
         if bb.GetWidth() == 0:
             bb = fp.GetBoundingBox(False)
         c = bb.GetCenter()
@@ -226,7 +249,7 @@ def build(name, force=False, route=True, attempts=6):
     # Überlappungs-/Randcheck vor dem Routen (der eigentliche Fehlerfinder)
     boxes = []
     for fp in board.GetFootprints():
-        bb = fp.GetCourtyard(pcbnew.F_CrtYd).BBox()
+        bb = courtyard(fp)
         if bb.GetWidth() == 0:
             continue
         b = (pcbnew.ToMM(bb.GetLeft()), pcbnew.ToMM(bb.GetTop()), pcbnew.ToMM(bb.GetRight()), pcbnew.ToMM(bb.GetBottom()))
@@ -239,11 +262,7 @@ def build(name, force=False, route=True, attempts=6):
             if a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]:
                 print(f'  !! Ueberlappung {boxes[i][0]} {tuple(round(v, 1) for v in a)} <-> {boxes[j][0]} {tuple(round(v, 1) for v in b)}')
 
-    # Umriss mit 2 mm Eckenradius -> hier einfach Rechteck (ponytail: Radius macht Leon im GUI, falls gewünscht)
-    add_line(board, 0, 0, W, 0)
-    add_line(board, W, 0, W, H)
-    add_line(board, W, H, 0, H)
-    add_line(board, 0, H, 0, 0)
+    add_outline(board, W, H)
     add_silk(board, nl.get('silk', []))
 
     def pad_xy(ref, num):
@@ -264,6 +283,8 @@ def build(name, force=False, route=True, attempts=6):
             t.SetLayer(pcbnew.F_Cu if layer == 'F.Cu' else pcbnew.B_Cu)
             t.SetNet(nets[netname])
             board.Add(t)
+    for x1, y1, x2, y2 in nl.get('keepout_tracks', []):   # vor dem Routen: geht als Keepout in die DSN
+        add_zone(board, None, None, x1, y1, x2, y2, rule_area=True, no_tracks=True)
 
     board.Save(pcb_path)
     print(f'{name}: {len(nl["parts"])} Footprints platziert, {len(nets)} Netze')
@@ -291,6 +312,9 @@ def build(name, force=False, route=True, attempts=6):
             if not os.path.exists(ses):
                 raise SystemExit('Freerouting hat keine .ses erzeugt - siehe ' + log)
             pcbnew.ImportSpecctraSES(board, ses)
+            for t in board.GetTracks():      # Engstellen des Routers auf unsere Mindestbreite; der DRC prueft danach den Abstand
+                if t.GetClass() == 'PCB_TRACK' and t.GetWidth() < mm(0.2):
+                    t.SetWidth(mm(0.2))
             os.remove(dsn)
             os.remove(ses)
             os.remove(log)
@@ -323,4 +347,5 @@ def build(name, force=False, route=True, attempts=6):
 
 if __name__ == '__main__':
     args = sys.argv[1:]
-    build(args[0], force='--force' in args, route='--no-route' not in args)
+    build(args[0], force='--force' in args, route='--no-route' not in args,
+          attempts=int(os.environ.get('VERSUCHE', 6)))
